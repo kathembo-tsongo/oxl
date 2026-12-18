@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase, FINANCE_TYPE_LABEL, FINANCE_GROUPS, financeName } from '../supabase'
 import { useAuth } from '../App'
 import { PageHeader, EmptyState } from '../components/Page'
+import { Paged } from '../components/Pager'
 
 const EMPTY = {
   amount: '', purpose: '', finance_type: '', finance_type_other: '', order_confirmed: '', order_details: '',
@@ -103,7 +104,7 @@ export default function Finance() {
       <div className="space-y-3">
         <h2 className="text-xl font-semibold">Your requests</h2>
         {rows.length === 0 && <EmptyState neutral title="No requests yet">Submit your first request on the left.</EmptyState>}
-        {rows.map((r) => (
+        <Paged items={rows} size={4} noun="requests">{(items, pager) => (<>{items.map((r) => (
           <div key={r.id} className="card flex items-center gap-4">
             <div className="font-serif text-xl font-semibold tabular-nums">${Number(r.amount_usd).toLocaleString()}</div>
             <div className="flex-1 text-sm">
@@ -114,7 +115,7 @@ export default function Finance() {
             </div>
             <div className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${r.status === 'open' ? 'bg-gold/25 text-gold-ink' : 'bg-navy/10 text-navy'}`}>{r.status}</div>
           </div>
-        ))}
+        ))}{pager}</>)}</Paged>
       </div>
     </div>
     </div>

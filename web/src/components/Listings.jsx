@@ -5,6 +5,7 @@ import { certsFor, UNIT_LABEL, UNIT_SHORT, supabase, INCOTERMS, CERT_LABEL, TRAN
 import { useAuth } from '../App'
 import { DemoBadge, ScoreFactors, ScorePill, TierBadge } from './Badges'
 import LocationSelect from './LocationSelect'
+import { Paged } from './Pager'
 
 const u = (r) => UNIT_SHORT[r.commodities?.unit ?? 't'] ?? 't'
 const fmtDate = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null)
@@ -62,7 +63,7 @@ export default function Listings({ kind, forOrg }) {
       {err && <p className="text-sm text-red-700">{err}</p>}
 
       {rows.length === 0 && !editing && <div className="card text-sm text-navy/60">Nothing posted yet.</div>}
-      {rows.map((r) => {
+      <Paged items={rows} size={5} noun={isOffer ? 'listings' : 'offers'}>{(items, pager) => (<>{items.map((r) => {
         const loc = locations[isOffer ? r.collection_location_id : r.delivery_location_id]
         const certs = isOffer ? r.certificates : r.preferred_certificates
         return (
@@ -95,7 +96,7 @@ export default function Listings({ kind, forOrg }) {
             {openId === r.id && <Matches kind={kind} listing={r} actingOrg={org} />}
           </div>
         )
-      })}
+      })}{pager}</>)}</Paged>
       <Interests kind={kind} actingOrg={org} />
     </section>
   )

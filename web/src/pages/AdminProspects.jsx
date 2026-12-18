@@ -11,6 +11,7 @@ Kampala Cocoa Buyers Ltd,importer,UG,Kampala,1801,https://example.ug,info@exampl
 Tamale Shea Collective,exporter,GH,Tamale,1515,,,GEPA exporter directory,`
 
 // Small CSV reader: handles quoted values with commas
+import { Paged } from '../components/Pager'
 function parseCsv(text) {
   const rows = []; let row = [], cell = '', q = false
   for (let i = 0; i < text.length; i++) {
@@ -93,7 +94,7 @@ export default function AdminProspects() {
       </div>
       <div className="space-y-3">
         {list.length === 0 && <EmptyState title="No prospects here">Add some from a spreadsheet above, or run the AI search.</EmptyState>}
-        {list.map((p) => (
+        <Paged items={list} size={6} noun="prospects">{(items, pager) => (<>{items.map((p) => (
           <div key={p.id} className="card">
             <div className="flex flex-wrap items-center gap-3">
               <ScorePill score={p.fit_score ?? 0} />
@@ -115,7 +116,7 @@ export default function AdminProspects() {
             </div>
             {open === p.id && p.fit_reasons && <div className="mt-3"><ScoreFactors factors={p.fit_reasons} /></div>}
           </div>
-        ))}
+        ))}{pager}</>)}</Paged>
       </div>
     </div>
   )

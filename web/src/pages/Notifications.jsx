@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../supabase'
+import { Paged } from '../components/Pager'
 
 export default function Notifications() {
   const [rows, setRows] = useState([])
@@ -14,8 +15,9 @@ export default function Notifications() {
     <section className="space-y-4">
       <h2 className="text-2xl font-semibold">Notifications</h2>
       {rows.length === 0 && <div className="card text-sm text-navy/60">Nothing yet. You will be told here about offers on your listings, deal updates, verification results and changes to ready dates.</div>}
+      <Paged items={rows} size={8} noun="notifications">{(items, pager) => (<>
       <div className="card divide-y divide-line p-0">
-        {rows.map((n) => (
+        {items.map((n) => (
           <div key={n.id} className={`flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3 sm:px-5 ${n.read_at ? '' : 'bg-terra/5'}`}>
             <div className="min-w-0 flex-1 basis-56">
               <div className="break-words font-medium">{n.title}</div>
@@ -28,6 +30,7 @@ export default function Notifications() {
           </div>
         ))}
       </div>
+      {pager}</>)}</Paged>
     </section>
   )
 }

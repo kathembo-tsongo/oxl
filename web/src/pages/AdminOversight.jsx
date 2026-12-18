@@ -112,13 +112,14 @@ function Deals() {
         </select>
         <span className="self-center text-sm text-navy/50">{shown.length} deal{shown.length === 1 ? '' : 's'}</span>
       </div>
+      <Paged items={shown} size={10} noun="deals">{(items, pager) => (
       <div className="card overflow-x-auto p-0">
         <table className="w-full min-w-[52rem] text-sm">
           <thead><tr className="text-left text-xs uppercase tracking-wide text-navy/50">
             <th className="px-4 py-2">Started</th><th>Commodity</th><th>Seller</th><th>Buyer</th><th>Agreed</th><th>Status</th></tr></thead>
           <tbody>
             {shown.length === 0 && <tr><td colSpan={6} className="px-4 py-4 text-navy/60">No deals.</td></tr>}
-            {shown.map((r) => (
+            {items.map((r) => (
               <tr key={r.id} className="border-t border-line align-top">
                 <td className="px-4 py-2 whitespace-nowrap">{new Date(r.created_at).toLocaleDateString()}</td>
                 <td>{r.commodity}</td>
@@ -135,11 +136,13 @@ function Deals() {
             ))}
           </tbody>
         </table>
-      </div>
+        {pager}
+      </div>)}</Paged>
     </div>
   )
 }
 
+import { Paged } from '../components/Pager'
 const ACTION_LABEL = {
   tier_changed: 'Trust level changed', suspended: 'Suspended', reinstated: 'Reinstated',
   location_status_changed: 'Location status changed', location_reviewed: 'Location reviewed',

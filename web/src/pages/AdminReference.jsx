@@ -6,6 +6,7 @@ import LocationSelect from '../components/LocationSelect'
 import LocationMap from '../components/LocationMap'
 import ProductRequests from '../components/ProductRequests'
 import { PageHeader } from '../components/Page'
+import Pager, { usePaged } from '../components/Pager'
 
 const TABS = { products: 'Products', requests: 'Product requests', grades: 'Grades', routes: 'Route table', locations: 'Locations', certs: 'Certificate rules', sanctions: 'Sanctions list', activities: 'Business activities', settings: 'Settings' }
 
@@ -36,6 +37,7 @@ const Msg = ({ m }) => (m ? <p className={`text-sm ${m.err ? 'text-red-700' : 't
 
 function RouteTable() {
   const [rows, setRows] = useState([])
+  const pg = usePaged(rows, 8)
   const [f, setF] = useState({ from: null, to: null, mode: 'sea', inland_days: 0, port_days: 0, transit_days: '', customs_days: 0, cost: '', source: '' })
   const [msg, setMsg] = useState(null)
   const load = () => supabase.from('routes').select('*, a:locations!routes_from_location_id_fkey(name, country), b:locations!routes_to_location_id_fkey(name, country)')
@@ -75,7 +77,7 @@ function RouteTable() {
       <div className="card overflow-x-auto p-0">
         <table className="w-full min-w-[46rem] text-sm">
           <thead><tr className="text-left text-xs uppercase tracking-wide text-navy/50"><th className="px-4 py-2">From → To</th><th>Mode</th><th className="text-right">Total days</th><th className="text-right">USD/t</th><th>Source</th><th></th></tr></thead>
-          <tbody>{rows.map((r) => (
+          <tbody>{pg.items.map((r) => (
             <tr key={r.id} className="border-t border-line">
               <td className="px-4 py-2">{r.a?.name} ({r.a?.country}) → {r.b?.name} ({r.b?.country})</td>
               <td className="capitalize">{r.mode}</td>
@@ -86,6 +88,7 @@ function RouteTable() {
             </tr>
           ))}</tbody>
         </table>
+        <Pager paged={pg} noun="routes" />
       </div>
     </div>
   )
@@ -102,6 +105,7 @@ const kmBetween = (a, b) => {
 
 function Locations() {
   const [rows, setRows] = useState([])
+  const pg = usePaged(rows, 18)
   const [countries, setCountries] = useState([])
   const [f, setF] = useState({ name: '', country: 'KE', kind: 'town', lat: '', lon: '' })
   const [msg, setMsg] = useState(null)
@@ -200,7 +204,8 @@ function Locations() {
         </div>
       </form>
       <div className="card grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
-        {rows.map((l) => <div key={l.id} className="flex justify-between gap-2 border-b border-line py-1"><span>{l.name} <span className="text-xs text-navy/50">{l.kind}</span>{(l.lat == null || l.lon == null) && <span className="ml-1 text-xs text-amber-700">no coordinates</span>}</span><span className="text-xs text-navy/50">{l.country}</span></div>)}
+        {pg.items.map((l) => <div key={l.id} className="flex justify-between gap-2 border-b border-line py-1"><span>{l.name} <span className="text-xs text-navy/50">{l.kind}</span>{(l.lat == null || l.lon == null) && <span className="ml-1 text-xs text-amber-700">no coordinates</span>}</span><span className="text-xs text-navy/50">{l.country}</span></div>)}
+        <div className="sm:col-span-3"><Pager paged={pg} noun="places" className="!px-0" /></div>
       </div>
     </div>
   )
@@ -229,6 +234,7 @@ function CertRules() {
     setF({ ...f, hs, cert: keys.includes(f.cert) ? f.cert : (keys[0] ?? f.cert) })
   }
   const shown = showAllRules ? rows : rows.filter((r) => r.destination_country === f.country && (!f.hs || !r.hs_code || r.hs_code === f.hs))
+  const pg = usePaged(shown, 8)
   const existing = rows.find((r) => r.destination_country === f.country && (r.hs_code ?? '') === f.hs && r.certificate === f.cert)
   async function save(e) {
     e.preventDefault(); setMsg(null)
@@ -257,7 +263,7 @@ function CertRules() {
       <div className="card overflow-x-auto p-0">
         <table className="w-full min-w-[40rem] text-sm">
           <thead><tr className="text-left text-xs uppercase tracking-wide text-navy/50"><th className="px-4 py-2">Destination</th><th>Product</th><th>Certificate</th><th>Required</th><th>Notes</th><th></th></tr></thead>
-          <tbody>{shown.length === 0 && <tr><td colSpan={6} className="px-4 py-4 text-sm text-navy/60">No rules yet for this choice. Use the form above to add one.</td></tr>}{shown.map((r) => (
+          <tbody>{shown.length === 0 && <tr><td colSpan={6} className="px-4 py-4 text-sm text-navy/60">No rules yet for this choice. Use the form above to add one.</td></tr>}{pg.items.map((r) => (
             <tr key={r.id} className="border-t border-line">
               <td className="px-4 py-2">{r.destination_country}</td><td>{r.commodities?.name ?? 'All products'}</td><td>{CERT_LABEL[r.certificate] ?? r.certificate}</td>
               <td>{r.is_mandatory ? 'Mandatory' : 'Optional'}</td><td className="max-w-[18rem] truncate text-xs text-navy/60" title={r.notes ?? ''}>{r.notes}</td>
@@ -265,6 +271,7 @@ function CertRules() {
             </tr>
           ))}</tbody>
         </table>
+        <Pager paged={pg} noun="rules" />
       </div>
     </div>
   )
@@ -272,6 +279,7 @@ function CertRules() {
 
 function Sanctions() {
   const [rows, setRows] = useState([])
+  const pg = usePaged(rows, 8)
   const [total, setTotal] = useState(null)
   const [last, setLast] = useState(null)
   const [q, setQ] = useState('')
@@ -331,12 +339,13 @@ function Sanctions() {
       </form>
       <div className="card text-sm">
         <input className="input mb-3" placeholder="Search the list by name" value={q} onChange={(e) => setQ(e.target.value)} />
-        {rows.length === 0 ? <p className="text-navy/60">{q.trim() ? 'No names match your search.' : 'The list is empty.'}</p> : rows.map((r) => (
+        {rows.length === 0 ? <p className="text-navy/60">{q.trim() ? 'No names match your search.' : 'The list is empty.'}</p> : pg.items.map((r) => (
           <div key={r.id} className="flex flex-wrap items-center gap-3 border-b border-line py-2">
             <span className="font-medium">{r.name}</span>
             <span className="text-xs text-navy/50">{[r.is_alias ? 'alias' : r.entry_kind, r.external_ref, r.country, r.list_name, r.listed_on].filter(Boolean).join(' · ')}</span>
             {!r.external_ref && <button className="ml-auto text-red-700 hover:underline" onClick={() => remove(r.id)}>Delete</button>}
           </div>))}
+        <Pager paged={pg} noun="names" className="!px-0" />
         {total != null && total > rows.length && <p className="pt-3 text-xs text-navy/50">Showing the first {rows.length} of {total.toLocaleString()}. Use the search to find a name.</p>}
       </div>
     </div>
@@ -402,6 +411,7 @@ function parseCsv(text) {
 
 function BusinessActivities() {
   const [rows, setRows] = useState([])
+  const pg = usePaged(rows, 12)
   const [countries, setCountries] = useState([])
   const [filter, setFilter] = useState('KE') // same country as the load form; '' = every row, 'all' = the every-country ISIC list
   const [imp, setImp] = useState({ country: 'KE', scheme: '', parsed: null })
@@ -455,13 +465,13 @@ function BusinessActivities() {
         {filter && filter !== 'all' && <p className="px-4 pb-2 text-xs text-navy/60">{rows.length ? `${rows.length} activities in this country's own list.` : 'No national list loaded for this country yet.'} Businesses here also see the UN ISIC list ("Every country").</p>}
         <table className="w-full min-w-[40rem] text-sm">
           <thead><tr className="text-left text-xs uppercase tracking-wide text-navy/50"><th className="px-4 py-2">Code</th><th>Name</th><th>Classification</th><th>Country</th><th></th></tr></thead>
-          <tbody>{rows.slice(0, 500).map((r) => (
+          <tbody>{pg.items.map((r) => (
             <tr key={r.id} className={`border-t border-line ${r.is_active ? '' : 'text-navy/40'}`}>
               <td className="px-4 py-1.5 tabular-nums">{r.code}</td><td>{r.parent_code ? '\u00a0\u00a0' : ''}{r.name}</td><td className="text-xs">{r.scheme}</td><td>{r.country ?? 'All'}</td>
               <td className="pr-4 text-right"><button className="text-xs text-navy/60" onClick={() => toggle(r)}>{r.is_active ? 'Hide' : 'Show'}</button></td>
             </tr>))}</tbody>
         </table>
-        {rows.length > 500 && <p className="px-4 py-2 text-xs text-navy/60">Showing the first 500 of {rows.length}. Pick one country to see only its list.</p>}
+        <Pager paged={pg} noun="activities" />
       </div>
     </div>
   )
@@ -472,6 +482,9 @@ function BusinessActivities() {
 const NEW_PRODUCT = { hs_code: '', name: '', category: 'manufactured', unit: 'pieces', kg_per_unit: '', is_active: true }
 function Products() {
   const [rows, setRows] = useState([])
+  const [pq, setPq] = useState('')
+  const matches = rows.filter((r) => !pq.trim() || `${r.name} ${r.hs_code}`.toLowerCase().includes(pq.trim().toLowerCase()))
+  const pg = usePaged(matches, 10)
   const [f, setF] = useState(NEW_PRODUCT)
   const [msg, setMsg] = useState(null)
   const load = () => supabase.from('commodities').select('*').order('category').order('name').then(({ data }) => setRows(data ?? []))
@@ -483,7 +496,7 @@ function Products() {
     setMsg(error ? { err: error.message } : { ok: `${row.name} saved.` }); if (!error) load()
     return !error
   }
-  const setRow = (i, k, v) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
+  const setRow = (hs, k, v) => setRows(rows.map((r) => (r.hs_code === hs ? { ...r, [k]: v } : r)))
   return (
     <div className="space-y-4">
       <form onSubmit={async (e) => { e.preventDefault(); if (await save(f)) setF(NEW_PRODUCT) }} className="card grid gap-3 sm:grid-cols-6">
@@ -497,19 +510,21 @@ function Products() {
         <div className="sm:col-span-6 flex items-center gap-3"><button className="btn-primary">Add product</button><Msg m={msg} /></div>
       </form>
       <div className="card overflow-x-auto p-0">
+        <div className="p-3"><input className="input max-w-sm" placeholder="Search products by name or HS code" value={pq} onChange={(e) => setPq(e.target.value)} /></div>
         <table className="w-full min-w-[52rem] text-sm">
           <thead><tr className="text-left text-xs uppercase tracking-wide text-navy/50"><th className="px-4 py-2">HS</th><th>Name</th><th>Category</th><th>Sold in</th><th>Kg per unit</th><th>Shown</th><th></th></tr></thead>
-          <tbody>{rows.map((r, i) => (
+          <tbody>{pg.items.map((r) => (
             <tr key={r.hs_code} className={`border-t border-line ${r.is_active ? '' : 'bg-cream/60 text-navy/60'}`}>
               <td className="px-4 py-1.5 tabular-nums">{r.hs_code}</td>
-              <td><input className="input py-1" value={r.name} onChange={(e) => setRow(i, 'name', e.target.value)} /></td>
-              <td><select className="input py-1" value={r.category} onChange={(e) => setRow(i, 'category', e.target.value)}>{Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
-              <td><select className="input py-1" value={r.unit} onChange={(e) => setRow(i, 'unit', e.target.value)}>{Object.entries(UNIT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
-              <td><input className="input w-24 py-1" type="number" step="0.001" min="0" disabled={['t', 'kg'].includes(r.unit)} value={r.kg_per_unit ?? ''} onChange={(e) => setRow(i, 'kg_per_unit', e.target.value)} /></td>
-              <td><input type="checkbox" checked={r.is_active} onChange={(e) => setRow(i, 'is_active', e.target.checked)} aria-label="Shown to users" /></td>
+              <td><input className="input py-1" value={r.name} onChange={(e) => setRow(r.hs_code, 'name', e.target.value)} /></td>
+              <td><select className="input py-1" value={r.category} onChange={(e) => setRow(r.hs_code, 'category', e.target.value)}>{Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+              <td><select className="input py-1" value={r.unit} onChange={(e) => setRow(r.hs_code, 'unit', e.target.value)}>{Object.entries(UNIT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+              <td><input className="input w-24 py-1" type="number" step="0.001" min="0" disabled={['t', 'kg'].includes(r.unit)} value={r.kg_per_unit ?? ''} onChange={(e) => setRow(r.hs_code, 'kg_per_unit', e.target.value)} /></td>
+              <td><input type="checkbox" checked={r.is_active} onChange={(e) => setRow(r.hs_code, 'is_active', e.target.checked)} aria-label="Shown to users" /></td>
               <td className="pr-4 text-right"><button className="text-xs text-terra" onClick={() => save(r)}>Save</button></td>
             </tr>))}</tbody>
         </table>
+        <Pager paged={pg} noun="products" />
       </div>
       <p className="text-xs text-navy/60">Hidden products are not offered in sign-up or new listings; existing listings keep working. Add the certificate rules for each new product under <b>Certificate rules</b>.</p>
     </div>
@@ -535,6 +550,7 @@ function Grades() {
   }
   useEffect(() => { load() }, [])
   const selectedGrades = rows.filter((r) => r.hs_code === hsCode)
+  const pg = usePaged(selectedGrades, 8)
 
   async function add(e) {
     e.preventDefault()
@@ -569,7 +585,7 @@ function Grades() {
       <div className="card overflow-x-auto p-0">
         <table className="w-full min-w-[32rem] text-sm">
           <thead><tr className="text-left text-xs uppercase tracking-wide text-navy/50"><th className="px-4 py-2">Commodity</th><th>Grade suggestion</th><th></th></tr></thead>
-          <tbody>{selectedGrades.map((r) => (
+          <tbody>{pg.items.map((r) => (
             <tr key={`${r.hs_code}-${r.grade_name}`} className="border-t border-line">
               <td className="px-4 py-2">{commodities.find((c) => c.hs_code === r.hs_code)?.name ?? r.hs_code}</td>
               <td>{r.grade_name}</td>
@@ -578,6 +594,7 @@ function Grades() {
             {selectedGrades.length === 0 && <tr><td className="px-4 py-3 text-navy/60" colSpan="3">No grade suggestions for this commodity yet. Users can still type any grade.</td></tr>}
           </tbody>
         </table>
+        <Pager paged={pg} noun="grades" />
       </div>
     </div>
   )

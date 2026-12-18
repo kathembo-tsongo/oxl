@@ -7,6 +7,7 @@ import { DemoBadge, TierBadge } from '../components/Badges'
 import AgentHome from '../components/AgentHome'
 import DashboardBanner from '../components/DashboardBanner'
 import { StatTile, EmptyState } from '../components/Page'
+import { Paged } from '../components/Pager'
 
 export default function Dashboard() {
   return <><DashboardBanner /><DashboardBody /></>
@@ -168,7 +169,7 @@ function FinancierHome() {
           : <p className="mt-2 text-sm text-navy/70">You see every request. <Link className="text-terra hover:underline" to="/profile">Say what you finance</Link> to see the best fits first.</p>}
         <div className="mt-4 grid gap-3">
           {listed.length === 0 && <EmptyState neutral title={fr.length ? 'No requests fit what you finance yet' : 'No open requests'}>{fr.length ? 'Traders post new requests all the time. You can also show all requests.' : 'New finance requests from traders appear here.'}</EmptyState>}
-          {listed.map((r) => (
+          <Paged items={listed} size={5} noun="requests">{(items, pager) => (<>{items.map((r) => (
             <div key={r.id} className="card flex flex-wrap items-center gap-4">
               <div className="text-xl font-semibold tabular-nums">${Number(r.amount_usd).toLocaleString()}</div>
               <div className="flex-1 min-w-[14rem]">
@@ -182,7 +183,7 @@ function FinancierHome() {
                 ? <Link to={`/report/${r.org_id}`} className="btn-primary">View risk report</Link>
                 : <span className="text-xs text-navy/50">Report not shared</span>}
             </div>
-          ))}
+          ))}{pager}</>)}</Paged>
         </div>
       </section>
       <section>

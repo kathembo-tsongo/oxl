@@ -16,6 +16,7 @@ const SUIT = {
   financier: ['exporter', 'importer'],
 }
 
+import { Paged } from '../components/Pager'
 export default function Directory() {
   const [orgs, setOrgs] = useState([])
   const [agents, setAgents] = useState({})
@@ -83,8 +84,9 @@ export default function Directory() {
         </EmptyState>
       )}
 
+      <Paged items={list} size={6} noun="businesses">{(items, pager) => (<>
       <div className="grid gap-4 md:grid-cols-2">
-        {list.map((o) => {
+        {items.map((o) => {
           const a = agents[o.id]
           return (
             <article key={o.id} className="card flex flex-col">
@@ -124,6 +126,7 @@ export default function Directory() {
           )
         })}
       </div>
+      {pager}</>)}</Paged>
     </section>
   )
 }

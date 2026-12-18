@@ -108,7 +108,7 @@ export default function Documents({ forOrg }) {
         <h2 className="text-xl font-semibold">{forOrg ? `Documents of ${org.name}` : 'Your documents'}</h2>
         {docs.length === 0 && <EmptyState neutral title={forOrg ? 'No documents you can see' : 'No documents yet'}>{forOrg ? 'You can upload for this client; to see its documents, the client must allow it on its Profile page.' : 'Choose a document type on the left and upload your first file.'}</EmptyState>}
         {listErr && <p className="text-sm text-red-700">{listErr}</p>}
-        {docs.map((d) => <DocCard key={d.id} d={d} onRemove={!forOrg && d.review_status === 'pending' ? () => remove(d) : undefined} />)}
+        <Paged items={docs} size={5} noun="documents">{(items, pager) => (<>{items.map((d) => <DocCard key={d.id} d={d} onRemove={!forOrg && d.review_status === 'pending' ? () => remove(d) : undefined} />)}{pager}</>)}</Paged>
       </div>
     </div>
     </div>
@@ -117,6 +117,7 @@ export default function Documents({ forOrg }) {
 
 // AI output can come back in any shape, so normalise before rendering
 const txt = (v) => (v == null || v === '' ? '—' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v))
+import { Paged } from '../components/Pager'
 const list = (v) => (Array.isArray(v) ? v.map(txt) : v ? [txt(v)] : [])
 
 export function DocCard({ d, children, onRemove }) {

@@ -5,6 +5,7 @@ import { signInAs } from '../impersonate'
 import { DocCard } from './Documents'
 import { DemoBadge, TierBadge } from '../components/Badges'
 import { PageHeader, StatTile, EmptyState, Avatar } from '../components/Page'
+import Pager, { usePaged } from '../components/Pager'
 import LocationMap from '../components/LocationMap'
 import { GeoBadge, GeoFlags, GeoLinks } from '../components/LocationCard'
 
@@ -39,6 +40,7 @@ export default function Admin() {
   }
 
   const shown = orgs.filter((o) => !q || o.name.toLowerCase().includes(q.toLowerCase()))
+  const pg = usePaged(shown, 8)
   const verified = orgs.filter((o) => o.verification_tier !== 'self_declared').length
   const suspended = orgs.filter((o) => o.is_suspended).length
 
@@ -82,7 +84,7 @@ export default function Admin() {
             </tr></thead>
             <tbody>
               {shown.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-navy/70">No business matches “{q}”.</td></tr>}
-              {shown.map((o) => (
+              {pg.items.map((o) => (
                 <Fragment key={o.id}>
                   <tr className="border-t border-line align-middle hover:bg-cream/50">
                     <td className="px-4 py-3">
@@ -107,6 +109,7 @@ export default function Admin() {
               ))}
             </tbody>
           </table>
+          <Pager paged={pg} noun="businesses" />
         </div>
       </section>
     </div>
