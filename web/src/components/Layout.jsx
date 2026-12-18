@@ -5,6 +5,7 @@ import { supabase, ROLE_LABEL } from '../supabase'
 import { TierBadge } from './Badges'
 import { useInstallPrompt } from '../pwa'
 import { LogoMark } from './Logo'
+import { impersonating, backToAdmin, forgetImpersonation } from '../impersonate'
 
 // Left sidebar: the business's own pages first, then (for OXL staff) the staff tools in their own group.
 const ICON = {
@@ -43,6 +44,7 @@ export default function Layout({ children }) {
   const [canInstall, install] = useInstallPrompt()
   const [unread, setUnread] = useState(0)
   const [open, setOpen] = useState(false)
+  const viewing = impersonating()
   const { pathname } = useLocation()
   useEffect(() => { setOpen(false) }, [pathname])
   useEffect(() => {
@@ -116,7 +118,7 @@ export default function Layout({ children }) {
           </NavLink>
         )}
         {canInstall && <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/75 hover:bg-white/8 hover:text-white" onClick={install}><Icon name="install" />Install app</button>}
-        <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/75 hover:bg-white/8 hover:text-white" onClick={() => supabase.auth.signOut()}><Icon name="signout" />Sign out</button>
+        <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/75 hover:bg-white/8 hover:text-white" onClick={() => { forgetImpersonation(); supabase.auth.signOut() }}><Icon name="signout" />Sign out</button>
       </div>
     </div>
   )
@@ -148,6 +150,12 @@ export default function Layout({ children }) {
       )}
 
       <div className="flex min-h-screen flex-col lg:pl-64">
+        {viewing && (
+          <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 bg-gold px-4 py-2 text-sm font-medium text-navy" role="status">
+            <span>You are signed in as {viewing.org_name}. What you do here is done as them.</span>
+            <button className="rounded-md bg-navy px-3 py-1 text-white hover:bg-navy-deep" onClick={backToAdmin}>Back to admin</button>
+          </div>
+        )}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">{children}</main>
         <footer className="border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-navy/60 sm:px-6 lg:px-8">

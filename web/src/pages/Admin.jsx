@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, TIER_LABEL, ROLE_LABEL, ENTITY_LABEL } from '../supabase'
+import { signInAs } from '../impersonate'
 import { DocCard } from './Documents'
 import { DemoBadge, TierBadge } from '../components/Badges'
 import { PageHeader, StatTile, EmptyState, Avatar } from '../components/Page'
@@ -162,9 +163,19 @@ function OrgPanel({ o, onChanged }) {
     setMsg(error ? { err: error.message } : { ok: on ? 'Suspended. It no longer appears in the database or in matching.' : 'Reinstated.' }); onChanged()
   }
   const set = (k) => (e) => setV({ ...v, [k]: e.target.value })
+  const [entering, setEntering] = useState(false)
+  async function enter() {
+    setMsg(null); setEntering(true)
+    try { await signInAs(o.id) } catch (e) { setMsg({ err: e.message }); setEntering(false) }
+  }
 
   return (
     <div className="space-y-6">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-white p-3 text-sm">
+      <div className="min-w-0 flex-1"><b>Sign in as this business</b>
+        <span className="block text-xs text-navy/60">See OXL exactly as its user does. Use "Back to admin" in the yellow bar to return. Each use is recorded in the audit log.</span></div>
+      <button className="btn-primary" disabled={entering} onClick={enter}>{entering ? 'Signing in…' : `Sign in as ${o.name}`}</button>
+    </div>
     <div className="grid gap-6 lg:grid-cols-3">
       <IdentityStatus o={o} />
       <LocationReview o={o} visits={visits} onChanged={onChanged} />
