@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ReportProblem, SafetyBadge } from './Safety'
 import { certsFor, UNIT_LABEL, UNIT_SHORT, supabase, INCOTERMS, CERT_LABEL, TRANSPORT_LABEL, ENTITY_LABEL } from '../supabase'
@@ -125,12 +125,18 @@ function ListingForm({ kind, org, row, commodities, countries, gradesByHs, onSav
       .eq('seller_org_id', org.id).is('withdrawn_at', null).then(({ data }) => setProducers(data ?? []))
   }, [org.id, sellsForOthers])
   const [err, setErr] = useState(null)
+  const [step, setStep] = useState(0)
+  const formRef = useRef(null)
+  const STEPS = ['What you are listing', 'Price and delivery', 'Details']
+  const lastStep = STEPS.length - 1
+  const go = (i) => { setErr(null); setStep(i) }
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const toggleCert = (c) => setF({ ...f, certs: f.certs.includes(c) ? f.certs.filter((x) => x !== c) : [...f.certs, c] })
   const num = (v) => (v === '' || v == null ? null : Number(v))
 
   async function save(e) {
     e.preventDefault(); setErr(null)
+    if (step < lastStep) { if (formRef.current?.reportValidity()) go(step + 1); return }
     const data = {
       org_id: org.id, hs_code: f.hs_code, grade: f.grade || null, quantity_tonnes: Number(f.quantity_tonnes),
       incoterm: f.incoterm || null, notes: f.notes || null, updated_at: new Date().toISOString(),
@@ -149,8 +155,13 @@ function ListingForm({ kind, org, row, commodities, countries, gradesByHs, onSav
   }
 
   return (
-    <form onSubmit={save} className="card grid gap-3 sm:grid-cols-4">
-      <h3 className="sm:col-span-4 text-lg font-semibold">{row ? 'Edit' : 'New'} {isOffer ? 'supply listing' : 'purchase offer'}</h3>
+    <form ref={formRef} onSubmit={save} className="card grid gap-3 sm:grid-cols-4">
+      <div className="sm:col-span-4">
+        <h3 className="text-lg font-semibold">{row ? 'Edit' : 'New'} {isOffer ? 'supply listing' : 'purchase offer'}</h3>
+        <div className="mt-2 flex gap-1.5" aria-label="Steps">{STEPS.map((t, i) => <span key={t} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-terra' : 'bg-line'}`} />)}</div>
+        <p className="mt-1.5 text-sm text-navy/70">Step {step + 1} of {STEPS.length}: {STEPS[step]}</p>
+      </div>
+      {step === 0 && <>
       <div className="sm:col-span-2"><label className="label">Commodity</label>
         <select className="input" required value={f.hs_code} onChange={set('hs_code')}>
           <option value="">Choose…</option>
@@ -162,6 +173,8 @@ function ListingForm({ kind, org, row, commodities, countries, gradesByHs, onSav
       {isOffer
         ? <div><label className="label">Monthly capacity ({UNIT_SHORT[unit]})</label><input className="input" type="number" step="0.01" min="0.01" value={f.capacity} onChange={set('capacity')} placeholder="optional" /></div>
         : <div><label className="label">Minimum order ({UNIT_SHORT[unit]})</label><input className="input" type="number" step="0.01" min="0.01" value={f.min_qty} onChange={set('min_qty')} placeholder="optional" /></div>}
+      </>}
+      {step === 1 && <>
       <div><label className="label">{isOffer ? 'Price' : 'Target price'} (USD per {UNIT_SHORT[unit] === 't' ? 'tonne' : UNIT_SHORT[unit]})</label><input className="input" type="number" step="0.01" value={f.price} onChange={set('price')} /></div>
       <div><label className="label">Incoterm</label><select className="input" value={f.incoterm} onChange={set('incoterm')}>{INCOTERMS.map((i) => <option key={i}>{i}</option>)}</select></div>
       <div><label className="label">{isOffer ? 'Ready date' : 'Needed by'}</label><input className="input" type="date" required value={f.date} onChange={set('date')} /></div>
@@ -173,6 +186,8 @@ function ListingForm({ kind, org, row, commodities, countries, gradesByHs, onSav
         ? <div className="sm:col-span-2"><label className="label">Harvest season</label><input className="input" value={f.season} onChange={set('season')} placeholder="e.g. Main crop Oct–Mar" /></div>
         : <div className="sm:col-span-2"><label className="label">Transport</label>
             <select className="input" value={f.mode} onChange={set('mode')}>{Object.entries(TRANSPORT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>}
+      </>}
+      {step === 2 && <>
       {sellsForOthers && (
         <div className="sm:col-span-4 grid gap-3 rounded-lg border border-line bg-cream p-3 sm:grid-cols-4">
           <div><label className="label">Whose goods are these?</label>
@@ -199,8 +214,14 @@ function ListingForm({ kind, org, row, commodities, countries, gradesByHs, onSav
           <button type="button" key={k} onClick={() => toggleCert(k)}
             className={`rounded-full border px-3 py-1 text-xs ${f.certs.includes(k) ? 'border-leaf bg-leaf text-white' : 'border-line bg-white'}`}>{v}</button>))}</div></div>
       <div className="sm:col-span-4"><label className="label">Notes</label><input className="input" value={f.notes} onChange={set('notes')} /></div>
+      </>}
       {err && <p className="sm:col-span-4 text-sm text-red-700">{err}</p>}
-      <div className="sm:col-span-4"><button className="btn-primary">{row ? 'Save changes' : `Post ${isOffer ? 'supply listing' : 'purchase offer'}`}</button></div>
+      <div className="sm:col-span-4 flex items-center gap-3">
+        {step > 0 && <button type="button" className="btn-ghost" onClick={() => go(step - 1)}>Back</button>}
+        {step < lastStep
+          ? <button className="btn-primary ml-auto">Next</button>
+          : <button className="btn-primary ml-auto">{row ? 'Save changes' : `Post ${isOffer ? 'supply listing' : 'purchase offer'}`}</button>}
+      </div>
     </form>
   )
 }
