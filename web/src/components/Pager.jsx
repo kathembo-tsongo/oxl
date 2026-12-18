@@ -14,7 +14,8 @@ export function usePaged(items, size = 10) {
 
 export default function Pager({ paged, noun = 'items', className = '' }) {
   const { page, pages, total, size, setPage } = paged
-  if (total <= size) return total > 0 ? <p className={`px-4 py-2 text-xs text-navy/60 ${className}`}>{total} {noun}</p> : null
+  const one = total === 1 && noun.endsWith('s') ? noun.slice(0, -1) : noun
+  if (total <= size) return total > 0 ? <p className={`px-4 py-2 text-xs text-navy/60 ${className}`}>{total} {one}</p> : null
   const from = page * size + 1
   const to = Math.min(total, (page + 1) * size)
   const btn = 'rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium hover:border-navy/40 disabled:cursor-not-allowed disabled:opacity-40'
