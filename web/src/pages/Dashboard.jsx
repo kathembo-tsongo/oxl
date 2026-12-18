@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../App'
-import { supabase, ROLE_LABEL, FINANCE_TYPE_LABEL } from '../supabase'
+import { supabase, ROLE_LABEL, financeName } from '../supabase'
 import Listings from '../components/Listings'
 import { DemoBadge, TierBadge } from '../components/Badges'
 import AgentHome from '../components/AgentHome'
@@ -15,8 +15,8 @@ export default function Dashboard() {
 function DashboardBody() {
   const { org } = useAuth()
   if (org.role === 'agent') return <AgentHome />
-  if (org.role === 'exporter') return <><NextStep /><Listings kind="offer" /></>
-  if (org.role === 'importer') return <><NextStep /><Listings kind="request" /></>
+  if (org.role === 'exporter') return <><InProgress /><NextStep /><Listings kind="offer" /></>
+  if (org.role === 'importer') return <><InProgress /><NextStep /><Listings kind="request" /></>
   if (org.role === 'financier') return <FinancierHome />
   return <PartnerHome />
 }
@@ -58,31 +58,76 @@ function NextStep() {
   const done = steps.filter((x) => x.done).length
 
   if (done === steps.length && org.verification_tier !== 'self_declared') {
-    return <div className="mb-6 flex items-center gap-2 rounded-xl border border-leaf/30 bg-leaf/5 p-3 text-sm"><span className="font-medium text-leaf">✓ You are verified.</span><TierBadge tier={org.verification_tier} /></div>
+    return null
   }
 
+  const next = steps.find((x) => !x.done)
   return (
-    <section className="card mb-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">Get verified</h2>
-          <p className="text-sm text-navy/60">{done === steps.length ? 'All steps done. OXL staff will review your business and raise your trust level.' : 'Buyers and financiers rank verified businesses higher. Complete these steps:'}</p>
+    <section className="mb-6 rounded-xl border border-line bg-white p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-terra/10 text-sm font-semibold text-terra">{done}/{steps.length}</span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium">Next step: {next.title}</div>
+          <div className="text-xs text-navy/60">{next.note}</div>
         </div>
-        <div className="text-sm font-medium tabular-nums">{done} of {steps.length}</div>
+        {next.to && <Link to={next.to} className="btn-primary shrink-0 !px-3 !py-1.5">{next.cta}</Link>}
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-leaf transition-all" style={{ width: `${(done / steps.length) * 100}%` }} /></div>
-      <ul className="mt-3 divide-y divide-line">
-        {steps.map((x, i) => (
-          <li key={x.key} className="flex items-center gap-3 py-3">
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${x.done ? 'bg-leaf text-white' : 'border border-line bg-white text-navy/60'}`}>{x.done ? '✓' : i + 1}</span>
-            <span className="min-w-0 flex-1">
-              <span className={`block text-sm font-medium ${x.done ? 'text-navy/60 line-through' : ''}`}>{x.title}</span>
-              <span className="block text-xs text-navy/60">{x.note}</span>
-            </span>
-            {!x.done && x.to && <Link to={x.to} className="btn-ghost shrink-0 !px-3 !py-1.5">{x.cta}</Link>}
-          </li>
-        ))}
-      </ul>
+      <details className="mt-3 border-t border-line pt-2 text-sm">
+        <summary className="cursor-pointer text-navy/70">All steps to get verified</summary>
+        <ul className="mt-2 divide-y divide-line">
+          {steps.map((x) => (
+            <li key={x.key} className="flex items-center gap-3 py-2">
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${x.done ? 'bg-leaf text-white' : 'border border-line text-navy/50'}`}>{x.done ? '✓' : ''}</span>
+              <span className={x.done ? 'text-navy/50 line-through' : ''}>{x.title}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  )
+}
+
+// Tasks in progress: deals waiting on someone and finance requests still open (Richmond, Dec 2026).
+// Shows nothing when there is nothing to do, so the page stays clean.
+const DEAL_STEP = { proposed: 'Waiting for a reply', accepted: 'Accepted, next step is shipping', in_transit: 'On its way' }
+function InProgress() {
+  const { org } = useAuth()
+  const [deals, setDeals] = useState(null)
+  const [fin, setFin] = useState([])
+  useEffect(() => {
+    let live = true
+    ;(async () => {
+      const { data } = await supabase.from('interests')
+        .select('id, status, offers(org_id, commodities(name), organisations(name)), requests(org_id, organisations(name))')
+        .in('status', ['proposed', 'accepted', 'in_transit']).order('created_at', { ascending: false }).limit(50)
+      const mine = (data ?? []).filter((d) => d.offers?.org_id === org.id || d.requests?.org_id === org.id)
+      const { data: fr } = await supabase.from('finance_requests').select('id, amount_usd, finance_type, finance_type_other').eq('org_id', org.id).eq('status', 'open')
+      if (live) { setDeals(mine); setFin(fr ?? []) }
+    })()
+    return () => { live = false }
+  }, [org.id])
+  if (!deals || (deals.length === 0 && fin.length === 0)) return null
+  return (
+    <section className="mb-6" aria-label="In progress">
+      <h2 className="mb-2 text-lg font-semibold">In progress</h2>
+      <div className="grid gap-2 md:grid-cols-2">
+        {deals.map((d) => {
+          const sellerSide = d.offers?.org_id === org.id
+          const other = sellerSide ? d.requests?.organisations?.name : d.offers?.organisations?.name
+          return (
+            <div key={d.id} className="card !p-4">
+              <div className="text-sm font-medium">{d.offers?.commodities?.name ?? 'Deal'} {sellerSide ? 'to' : 'from'} {other ?? 'a trading partner'}</div>
+              <div className="text-xs text-navy/60">{DEAL_STEP[d.status] ?? d.status}</div>
+            </div>
+          )
+        })}
+        {fin.length > 0 && (
+          <Link to="/finance" className="card !p-4 hover:border-navy/40">
+            <div className="text-sm font-medium">{fin.length} open finance {fin.length === 1 ? 'request' : 'requests'}</div>
+            <div className="text-xs text-navy/60">${fin.reduce((a, r) => a + Number(r.amount_usd), 0).toLocaleString()} requested. Open Finance to see them.</div>
+          </Link>
+        )}
+      </div>
     </section>
   )
 }
@@ -129,7 +174,8 @@ function FinancierHome() {
               <div className="flex-1 min-w-[14rem]">
                 <div className="font-medium">{r.organisations?.name}</div>
                 <div className="text-sm text-navy/60">{r.purpose}</div>
-                <div className="mt-1 text-xs text-navy/60">{[r.finance_type && FINANCE_TYPE_LABEL[r.finance_type]?.name, r.hs_code && `HS ${r.hs_code}`, r.destination_country && `to ${r.destination_country}`, r.repay_days && `${r.repay_days} days`].filter(Boolean).join(' · ')}</div>
+                <div className="mt-1 text-xs text-navy/60">{[financeName(r), r.order_confirmed && 'Confirmed buyer order', r.hs_code && `HS ${r.hs_code}`, r.destination_country && `to ${r.destination_country}`, r.repay_days && `${r.repay_days} days`].filter(Boolean).join(' · ')}</div>
+                {r.order_details && <div className="mt-1 text-xs text-navy/60">Order: {r.order_details}</div>}
               </div>
               <div className="flex items-center gap-2 text-xs">{r.organisations?.country} <TierBadge tier={r.organisations?.verification_tier} /> <DemoBadge show={r.organisations?.is_demo} /></div>
               {sharedIds.has(r.org_id)

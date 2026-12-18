@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase, FINANCE_TYPE_LABEL } from '../supabase'
+import { supabase, FINANCE_TYPE_LABEL, FINANCE_GROUPS } from '../supabase'
 import { useAuth } from '../App'
 import CommodityPicker from './CommodityPicker'
 
@@ -34,8 +34,11 @@ export default function LendingFocus() {
       <div><h3 className="text-lg font-semibold">What you finance</h3>
         <p className="text-sm text-navy/60">Tell traders and OXL where you lend. Leave a section empty if you finance everything in it. Requests that fit are shown to you first, and you can still see the rest.</p></div>
       <div><label className="label">Types of finance</label>
-        <div className="flex flex-wrap gap-2">{Object.entries(FINANCE_TYPE_LABEL).map(([k, v]) => (
-          <button type="button" key={k} className={chip(f.types.includes(k))} onClick={() => toggle('types', k)} title={v.hint}>{v.name}</button>))}</div></div>
+        <div className="space-y-3">{FINANCE_GROUPS.filter((g) => g.keys[0] !== 'other').map((g) => (
+          <div key={g.name}><p className="mb-1 text-xs text-navy/60">{g.name}</p>
+            <div className="flex flex-wrap gap-2">{g.keys.map((k) => (
+              <button type="button" key={k} className={chip(f.types.includes(k))} onClick={() => toggle('types', k)} title={FINANCE_TYPE_LABEL[k].hint}>{FINANCE_TYPE_LABEL[k].name}</button>))}</div></div>))}
+          <button type="button" className={chip(f.types.includes('other'))} onClick={() => toggle('types', 'other')} title={FINANCE_TYPE_LABEL.other.hint}>Other kinds of finance</button></div></div>
       <div><label className="label">Products {f.hs.length === 0 && <span className="font-normal text-navy/50">(all products)</span>}</label>
         <CommodityPicker commodities={commodities} value={f.hs} onChange={(hs) => setF((p) => ({ ...p, hs }))} /></div>
       <div><label className="label">Countries {f.countries.length === 0 && <span className="font-normal text-navy/50">(all countries)</span>}</label>

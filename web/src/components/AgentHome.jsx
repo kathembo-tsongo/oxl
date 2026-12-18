@@ -67,13 +67,13 @@ export default function AgentHome() {
         <Stat label="Deals introduced" value={deals.length} />
         <Stat label="Reached delivery" value={deals.length ? `${reachedDelivery} (${Math.round((100 * reachedDelivery) / deals.length)}%)` : '—'} />
       </section>
-      {profile?.areas_covered?.length > 0 && <p className="-mt-4 text-sm text-navy/60">Areas covered: {profile.areas_covered.join(', ')}</p>}
+      {profile?.areas_covered?.length > 0 && <p className="-mt-4 text-sm text-navy/60">Sourcing from: {profile.areas_covered.join(', ')}</p>}
 
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-semibold">Your clients</h2>
-            <p className="text-sm text-navy/60">Farmers, cooperatives and businesses you represent. You can act for them only while their consent is active.</p>
+            <p className="text-sm text-navy/60">Farmers, groups and traders you source goods from. You can act for them only while their consent is active.</p>
           </div>
           <button className="btn-primary" onClick={() => setOpen(!open)}>{open ? 'Close form' : '+ Onboard a client'}</button>
         </div>
@@ -119,11 +119,11 @@ export default function AgentHome() {
 
       <section>
         <h2 className="text-2xl font-semibold">Deals you introduced</h2>
-        <p className="text-sm text-navy/60">Your fee is shown to both sides on every deal. For now, fees are paid between the parties outside OXL.</p>
+        <p className="text-sm text-navy/60">Your mark-up is a margin on the farm-gate cost and is shown on every deal. For now, it is settled between the parties outside OXL.</p>
         <div className="card mt-4 overflow-x-auto p-0">
           {deals.length === 0 ? <p className="p-5 text-sm text-navy/60">No deals yet. Open a client workspace, find matches and express interest for your client.</p> : (
             <table className="w-full min-w-[40rem] text-sm">
-              <thead><tr className="text-left text-xs uppercase tracking-wide text-navy/50"><th className="px-4 py-2">Seller → buyer</th><th>Commodity</th><th>Your fee</th><th>Status</th></tr></thead>
+              <thead><tr className="text-left text-xs uppercase tracking-wide text-navy/50"><th className="px-4 py-2">Seller → buyer</th><th>Commodity</th><th>Your mark-up</th><th>Status</th></tr></thead>
               <tbody>{deals.map((d) => (
                 <tr key={d.id} className="border-t border-line">
                   <td className="px-4 py-2">{d.offers?.organisations?.name} → {d.requests?.organisations?.name}</td>

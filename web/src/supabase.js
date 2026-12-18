@@ -18,7 +18,7 @@ export const DOC_LABEL = {
 export const IDENTITY_TYPES = ['national_id', 'driving_licence', 'representative_id']
 // Which document types each kind of organisation is asked for
 export const DOC_TYPES_FOR = {
-  agent: ['national_id', 'driving_licence', 'broker_licence', 'business_registration', 'code_of_conduct', 'other'],
+  agent: ['national_id', 'driving_licence', 'broker_licence', 'code_of_conduct', 'other'],
   default: ['business_registration', 'representative_id', 'national_id', 'driving_licence', 'export_licence', 'tax_certificate', 'quality_certificate', 'phytosanitary_certificate', 'invoice', 'other'],
   // by how a seller or buyer trades (organisations.entity_type)
   individual: ['national_id', 'export_licence', 'quality_certificate', 'phytosanitary_certificate', 'invoice', 'other'],
@@ -50,14 +50,35 @@ export const ENTITY_HINT = {
   trader: 'I trade produce that belongs to others, for a commission',
 }
 export const CONSENT_LABEL = { in_app: 'Given in the app', signed_form: 'Signed consent form', recorded_verbal: 'Recorded verbal consent' }
+// Kinds of trade finance a trader can ask for and a lender can say it provides (Richmond, Dec 2026).
+// The list is grouped so it stays easy to read; "other" is described in its own field, not in the purpose.
+export const FINANCE_GROUPS = [
+  { name: 'Before the goods ship', keys: ['working_capital', 'pre_export', 'pre_shipment_export', 'purchase_order', 'inventory_warehouse'] },
+  { name: 'Letters of credit and guarantees', keys: ['letter_of_credit', 'sblc', 'bank_guarantee', 'documentary_collection'] },
+  { name: 'After the goods ship, and supply chain', keys: ['invoice', 'post_shipment', 'supply_chain_finance', 'forfaiting'] },
+  { name: 'Risk cover and equipment', keys: ['trade_credit_insurance', 'equipment'] },
+  { name: 'Something else', keys: ['other'] },
+]
 export const FINANCE_TYPE_LABEL = {
+  working_capital: { name: 'Working capital', hint: 'Money for running costs between buying, shipping and getting paid.' },
   pre_export: { name: 'Pre-export finance', hint: 'Money to buy, process and pack goods before they ship.' },
+  pre_shipment_export: { name: 'Pre-shipment and export finance', hint: 'Money to produce and ship against an export order, until the buyer pays.' },
   purchase_order: { name: 'Purchase-order finance', hint: 'Money to fulfil a confirmed order from a buyer.' },
+  inventory_warehouse: { name: 'Inventory and warehouse receipt financing', hint: 'A loan secured by goods stored in a warehouse, against the warehouse receipt.' },
+  letter_of_credit: { name: 'Letter of credit', hint: 'A bank promises the seller payment once the shipping documents are in order.' },
+  sblc: { name: 'Standby letter of credit (SBLC)', hint: 'A bank promise to pay if the buyer fails to pay. A back-up guarantee.' },
+  bank_guarantee: { name: 'Bank guarantee', hint: 'A bank guarantees that you will deliver, or that a payment will be made.' },
+  documentary_collection: { name: 'Documentary collections', hint: 'Banks pass the shipping documents to the buyer and collect payment, without a letter of credit.' },
   invoice: { name: 'Invoice finance', hint: 'Cash now against an invoice the buyer has not yet paid.' },
-  working_capital: { name: 'Working capital', hint: 'General running costs between harvest, shipping and payment.' },
+  post_shipment: { name: 'Post-shipment finance', hint: 'Cash after the goods ship, against the shipping documents, until the buyer pays.' },
+  supply_chain_finance: { name: 'Supply chain finance (reverse factoring)', hint: 'A strong buyer approves your invoice and a lender pays you early. The buyer repays the lender later.' },
+  forfaiting: { name: 'Forfaiting', hint: 'A lender buys the buyer\u2019s promise to pay for export goods, at a discount, without coming back to you.' },
+  trade_credit_insurance: { name: 'Trade credit insurance', hint: 'Insurance that pays if a buyer does not pay, or cannot pay.' },
   equipment: { name: 'Equipment', hint: 'Machines, storage or vehicles for the business.' },
-  other: { name: 'Other', hint: 'Anything else. Explain it in the purpose.' },
+  other: { name: 'Other', hint: 'Something that is not in this list. You describe it yourself.' },
 }
+// The name to show for a request: what the trader wrote when they chose "other"
+export const financeName = (r) => (r?.finance_type === 'other' && r.finance_type_other ? r.finance_type_other : FINANCE_TYPE_LABEL[r?.finance_type]?.name)
 export const INCOTERMS = ['EXW', 'FCA', 'FOB', 'CFR', 'CIF', 'DAP', 'DDP']
 
 // Certificates sellers can hold and buyers can ask for (keys match destination_requirements.certificate)

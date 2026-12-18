@@ -14,7 +14,7 @@ import Logo from '../components/Logo'
 const ROLE_HINT = {
   exporter: 'You sell goods to buyers in other countries',
   importer: 'You buy goods from other countries',
-  agent: 'You connect producers, sellers and buyers',
+  agent: 'You source goods from farms and producers for export, as an individual',
   financier: 'You lend to traders',
   partner: 'Chamber, export agency or association',
 }
@@ -240,17 +240,17 @@ export default function Onboarding() {
           )}
         </Section>
 
-        <Section id="biz" n={num('biz')} done={isDone('biz')} title={agent ? 'Your agent business' : 'Your business'} hint="Tell us where you are and what you do.">
-          <div className="sm:col-span-2"><label className="label">{agent ? 'Agent or business name' : f.entity_type === 'individual' && business ? 'Your trading name (or your full name)' : 'Organisation name'}</label><input className="input" required value={f.name} onChange={set('name')} /></div>
+        <Section id="biz" n={num('biz')} done={isDone('biz')} title={agent ? 'About your agent work' : 'Your business'} hint={agent ? 'Agents on OXL are individuals, not companies.' : 'Tell us where you are and what you do.'}>
+          <div className="sm:col-span-2"><label className="label">{agent ? 'Your full name' : f.entity_type === 'individual' && business ? 'Your trading name (or your full name)' : 'Organisation name'}</label><input className="input" required value={f.name} onChange={set('name')} /></div>
           <div><label className="label">Country</label>
             <CountrySelect value={f.country} countries={countries} onChange={(code) => { touch('country'); setF({ ...f, country: code, city: '', business_category_id: null }) }} />
           </div>
           <div><label className="label" htmlFor="town">City / town</label><TownInput id="town" country={f.country} value={f.city} onChange={(v) => setF((p) => ({ ...p, city: v }))} /></div>
-          <div><label className="label">{agent ? 'Business registration or broker licence no. (if any)' : f.entity_type === 'individual' ? 'Registration number (if any)' : f.entity_type === 'trader' ? 'Registration or broker licence no.' : 'Registration number'}</label><input className="input" value={f.registration_no} onChange={set('registration_no')} placeholder="e.g. BRS / ORC number" /></div>
+          <div><label className="label">{agent ? 'Broker or trading licence no. (if you have one)' : f.entity_type === 'individual' ? 'Registration number (if any)' : f.entity_type === 'trader' ? 'Registration or broker licence no.' : 'Registration number'}</label><input className="input" value={f.registration_no} onChange={set('registration_no')} placeholder="e.g. BRS / ORC number" /></div>
           <div><label className="label">{agent ? 'Year you started as an agent' : 'Year established'}</label><YearSelect value={f.year} onChange={(v) => setF((p) => ({ ...p, year: v }))} /></div>
           <div className="sm:col-span-2"><label className="label" htmlFor="activity">Main business activity</label>
             <BusinessCategorySelect id="activity" country={f.country} required value={f.business_category_id} onChange={(v) => setF((p) => ({ ...p, business_category_id: v }))} /></div>
-          <div className="sm:col-span-2"><label className="label">{agent ? 'Your services (optional)' : 'More about what you do (optional)'}</label><textarea className="input" rows={2} value={f.description} onChange={set('description')} /></div>
+          <div className="sm:col-span-2"><label className="label">{agent ? 'How you source goods (optional)' : 'More about what you do (optional)'}</label><textarea className="input" rows={2} value={f.description} onChange={set('description')} /></div>
         </Section>
 
         {trader && (
@@ -260,19 +260,20 @@ export default function Onboarding() {
         )}
 
         {agent && (
-          <Section id="agent" n={num('agent')} done={isDone('agent')} title="Your agent profile" hint="Clients see this before they accept you.">
-            <div className="sm:col-span-2"><label className="label">Areas you cover (counties or regions, separated by commas)</label>
+          <Section id="agent" n={num('agent')} done={isDone('agent')} title="Your agent profile" hint="Producers and exporters see this before they work with you.">
+            <div className="sm:col-span-2"><label className="label">Towns, cities or regions you source from (separated by commas)</label>
               <input className="input" required value={f.areas} onChange={set('areas')} placeholder="e.g. Ashanti, Bono, Ahafo" /></div>
             <div className="sm:col-span-2"><label className="label">Two references (name and phone)</label>
               <textarea className="input" rows={2} value={f.references} onChange={set('references')} placeholder="e.g. Kwame Asante, Offinso Cocoa Co-op, +233…" /></div>
             <div><label className="label">Endorsed by (optional)</label><input className="input" value={f.endorsing_body} onChange={set('endorsing_body')} placeholder="Cooperative, association or chamber" /></div>
-            <div><label className="label">Your usual fee</label><input className="input" value={f.fee_note} onChange={set('fee_note')} placeholder="e.g. 2% of deal value, paid by seller" /></div>
+            <div><label className="label">Your mark-up</label><input className="input" value={f.fee_note} onChange={set('fee_note')} placeholder="e.g. 8% margin on the farm-gate cost" /></div>
             <div className="sm:col-span-2 rounded-xl border border-line bg-cream p-4 text-sm">
               <p className="font-medium">OXL agent code of conduct</p>
               <ul className="mt-1 list-disc pl-5 text-navy/70">
-                <li>I will act for a client only with their consent, and stop when they withdraw it.</li>
-                <li>I will show my fee to both sides of every deal I introduce.</li>
-                <li>I will not represent both buyer and seller in one deal without telling both.</li>
+                <li>I act as an individual, in my own name. I do not represent a company.</li>
+                <li>I source goods from farms and producers in the towns I named, and deliver them to the OXL warehouse for verification and inspection before export.</li>
+                <li>My commission is a margin on the actual cost of the goods at the farm gate or producer location. I will show that cost and my margin to OXL.</li>
+                <li>I act for a producer only with their consent, and stop when they withdraw it.</li>
                 <li>I will give true information. OXL may suspend agents who mislead users.</li>
               </ul>
               <label className="mt-3 flex items-center gap-2 font-medium"><input type="checkbox" checked={f.conduct} onChange={(e) => setF({ ...f, conduct: e.target.checked })} /> I accept the code of conduct</label>

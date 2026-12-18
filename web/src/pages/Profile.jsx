@@ -13,26 +13,45 @@ import { SecurityCard } from '../components/Security'
 import LendingFocus from '../components/LendingFocus'
 import { PageHeader, Avatar } from '../components/Page'
 
+// One section at a time (Richmond, Dec 2026): the page used to show everything at once.
 export default function Profile() {
   const { org, refresh } = useAuth()
+  const [tab, setTab] = useState('details')
+  const agent = org.role === 'agent'
+  const trader = ['exporter', 'importer'].includes(org.role)
+  const tabs = [
+    { key: 'details', label: 'Details' },
+    { key: 'verify', label: 'Verification' },
+    ...(agent || org.role === 'financier' || org.role === 'exporter' || trader ? [{ key: 'network', label: agent ? 'Agent profile' : org.role === 'financier' ? 'What you finance' : 'Agents and partners' }] : []),
+    { key: 'security', label: 'Sign-in security' },
+  ]
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex items-center gap-4">
         <Avatar name={org.name} size={56} />
         <div className="min-w-0 flex-1">
           <PageHeader title={org.name} subtitle={`${ROLE_LABEL[org.role]}${org.entity_type ? ` · ${ENTITY_LABEL[org.entity_type]}` : ''}`} actions={<TierBadge tier={org.verification_tier} />} />
         </div>
       </div>
-      <OrgDetails />
-      <IdentityCard org={org} />
-      <LocationCard org={org} onSaved={refresh} />
-      {org.role === 'agent' && <AgentDetails />}
-      {org.role === 'exporter' && ['trader', 'cooperative'].includes(org.entity_type) && <MyProducers />}
-      {org.role === 'exporter' && ['individual', 'enterprise', 'cooperative'].includes(org.entity_type) && <SellersOfMyGoods />}
-      {org.role === 'financier' && <LendingFocus />}
-      {['exporter', 'importer'].includes(org.role) && <MyAgents />}
-      {['exporter', 'importer', 'agent'].includes(org.role) && <Memberships />}
-      <SecurityCard />
+      <nav className="flex flex-wrap gap-1 border-b border-line" role="tablist" aria-label="Profile sections">
+        {tabs.map((t) => (
+          <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === t.key ? 'border-terra text-navy' : 'border-transparent text-navy/60 hover:text-navy'}`}>{t.label}</button>
+        ))}
+      </nav>
+      {tab === 'details' && <OrgDetails />}
+      {tab === 'verify' && <div className="space-y-6"><IdentityCard org={org} /><LocationCard org={org} onSaved={refresh} /></div>}
+      {tab === 'network' && (
+        <div className="space-y-6">
+          {agent && <AgentDetails />}
+          {org.role === 'exporter' && ['trader', 'cooperative'].includes(org.entity_type) && <MyProducers />}
+          {org.role === 'exporter' && ['individual', 'enterprise', 'cooperative'].includes(org.entity_type) && <SellersOfMyGoods />}
+          {org.role === 'financier' && <LendingFocus />}
+          {trader && <MyAgents />}
+          {['exporter', 'importer', 'agent'].includes(org.role) && <Memberships />}
+        </div>
+      )}
+      {tab === 'security' && <SecurityCard />}
     </div>
   )
 }
@@ -114,10 +133,10 @@ function AgentDetails() {
   return (
     <form onSubmit={save} className="card grid gap-4 sm:grid-cols-2">
       <h3 className="sm:col-span-2 text-lg font-semibold">Agent profile</h3>
-      <div className="sm:col-span-2"><label className="label">Areas covered (separated by commas)</label><input className="input" value={p.areas} onChange={set('areas')} /></div>
+      <div className="sm:col-span-2"><label className="label">Towns, cities or regions you source from (separated by commas)</label><input className="input" value={p.areas} onChange={set('areas')} /></div>
       <div className="sm:col-span-2"><label className="label">References</label><textarea className="input" rows={2} value={p.references_text} onChange={set('references_text')} /></div>
       <div><label className="label">Endorsed by</label><input className="input" value={p.endorsing_body} onChange={set('endorsing_body')} /></div>
-      <div><label className="label">Usual fee</label><input className="input" value={p.typical_fee_note} onChange={set('typical_fee_note')} /></div>
+      <div><label className="label">Your mark-up (margin on farm-gate cost)</label><input className="input" value={p.typical_fee_note} onChange={set('typical_fee_note')} /></div>
       <p className="sm:col-span-2 text-xs text-navy/60">Code of conduct {p.signed ? `accepted on ${new Date(p.signed).toLocaleDateString()}` : 'not yet accepted: saving this profile accepts it'}.</p>
       {msg && <p className={`sm:col-span-2 text-sm ${msg.err ? 'text-red-700' : 'text-leaf'}`}>{msg.err ?? msg.ok}</p>}
       <div className="sm:col-span-2"><button className="btn-primary">Save agent profile</button></div>
@@ -154,7 +173,7 @@ function MyAgents() {
     <section className="card space-y-4">
       <div>
         <h3 className="text-lg font-semibold">My agents</h3>
-        <p className="text-sm text-navy/60">Agents you allow to act for you: post listings, upload documents and introduce deals. You can stop this at any time.</p>
+        <p className="text-sm text-navy/60">Individual agents who source goods for you and bring them to an OXL warehouse for checking before export. Their commission is a margin on the cost of the goods at the farm gate. You can stop this at any time.</p>
       </div>
       {links.length === 0 && <p className="text-sm text-navy/60">No agents linked.</p>}
       {links.map((l) => (

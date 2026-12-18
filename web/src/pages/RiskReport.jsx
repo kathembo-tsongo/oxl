@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { GeoBadge } from '../components/LocationCard'
 import { ReportProblem, SafetyBadge } from '../components/Safety'
 import { useParams } from 'react-router-dom'
-import { supabase, ROLE_LABEL, FINANCE_TYPE_LABEL } from '../supabase'
+import { supabase, ROLE_LABEL, financeName } from '../supabase'
 import { useAuth } from '../App'
 import { DemoBadge, ScoreFactors, TierBadge } from '../components/Badges'
 
@@ -101,7 +101,7 @@ function ShareControls({ orgId }) {
       supabase.from('organisations').select('id, name, country, verification_tier, is_suspended, lending_hs_codes, lending_countries, lending_types, lending_min_usd, lending_max_usd').eq('role', 'financier').order('name'),
       supabase.from('report_shares').select('shared_with_org_id').eq('org_id', orgId),
       supabase.from('organisations').select('country, hs_codes').eq('id', orgId).single(),
-      supabase.from('finance_requests').select('amount_usd, finance_type, hs_code, destination_country').eq('org_id', orgId).eq('status', 'open').order('created_at', { ascending: false }).limit(1),
+      supabase.from('finance_requests').select('amount_usd, finance_type, finance_type_other, hs_code, destination_country').eq('org_id', orgId).eq('status', 'open').order('created_at', { ascending: false }).limit(1),
     ])
     setFis((f ?? []).filter((x) => !x.is_suspended)); setShared(new Set((s ?? []).map((x) => x.shared_with_org_id)))
     setMe(o ?? null); setReq(r?.[0] ?? null)
@@ -141,7 +141,7 @@ function ShareControls({ orgId }) {
         <p className="mt-1 text-xs text-navy/60">Only financiers you tick can see this report and your documents. You can withdraw at any time.</p>
         <p className="mt-1 text-xs text-navy/60">{shared.size === 0 ? 'Not shared with anyone yet.' : `Shared with ${shared.size} financier${shared.size === 1 ? '' : 's'}.`}</p>
       </div>
-      {req && <p className="rounded-lg bg-navy/5 px-3 py-2 text-xs text-navy/70">Matched against your latest open request: {usd(req.amount_usd)}{req.finance_type ? `, ${FINANCE_TYPE_LABEL[req.finance_type]?.name.toLowerCase()}` : ''}.</p>}
+      {req && <p className="rounded-lg bg-navy/5 px-3 py-2 text-xs text-navy/70">Matched against your latest open request: {usd(req.amount_usd)}{req.finance_type ? `, ${(financeName(req) ?? '').toLowerCase()}` : ''}.</p>}
       {fis.length > 8 && <input className="input" placeholder="Search financiers" value={q} onChange={(e) => setQ(e.target.value)} />}
       {fis.length === 0 && <p className="text-sm text-navy/60">No financiers are on OXL yet. They appear here once they join.</p>}
       {fitting.length > 0 && <div><h4 className="mb-2 text-xs font-semibold text-navy/70">Fit what you need</h4><ul className="space-y-2">{fitting.map(row)}</ul></div>}
