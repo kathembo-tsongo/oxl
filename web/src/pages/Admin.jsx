@@ -5,7 +5,7 @@ import { signInAs } from '../impersonate'
 import { DocCard } from './Documents'
 import { DemoBadge, TierBadge } from '../components/Badges'
 import { PageHeader, StatTile, EmptyState, Avatar } from '../components/Page'
-import Pager, { usePaged } from '../components/Pager'
+import Pager, { usePaged, Paged } from '../components/Pager'
 import LocationMap from '../components/LocationMap'
 import { GeoBadge, GeoFlags, GeoLinks } from '../components/LocationCard'
 
@@ -58,7 +58,7 @@ export default function Admin() {
       <section className="space-y-3">
         <h3 className="text-xl font-semibold">Documents awaiting review</h3>
         {docs.length === 0 && <EmptyState title="All caught up">New uploads appear here as soon as a business sends them.</EmptyState>}
-        {docs.map((d) => (
+        <Paged items={docs} size={1} noun="documents waiting">{(items, pager) => (<>{items.map((d) => (
           <DocCard key={d.id} d={d}>
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm">
               <span className="mr-auto text-navy/70">{d.organisations?.name} · {d.organisations?.country}</span>
@@ -69,7 +69,7 @@ export default function Admin() {
               <button className="btn-primary" onClick={() => review(d, 'approved')}>Approve</button>
             </div>
           </DocCard>
-        ))}
+        ))}{pager}</>)}</Paged>
       </section>
 
       <section className="space-y-3">
